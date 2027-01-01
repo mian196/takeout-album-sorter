@@ -22,8 +22,11 @@ import json
 import os
 import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+
+ProgressFn = Callable[[int, int, str], None]
 
 MODES = ("symlink", "hardlink", "move")
 STATE_FILENAME = ".organizer-state.json"
@@ -239,6 +242,7 @@ def organize(
     albums_dir: os.PathLike[str] | str,
     mode: str = "move",
     dry_run: bool = False,
+    progress: ProgressFn | None = None,
 ) -> OrganizeResult:
     """Place album media from ``source_dir`` into the album folders.
 
@@ -261,10 +265,15 @@ def organize(
     albums_root_resolved = albums_root.resolve()
     result = OrganizeResult(mode=mode)
     operations = _load_state(albums_root)
+    total = sum(len(album.files) for album in albums)
+    processed = 0
 
     for album in albums:
         dest_dir = albums_root / album.folder
         for name in album.files:
+            processed += 1
+            if progress is not None:
+                progress(processed, total, f"{album.album}/{name}")
             if Path(name).name != name:
                 result.errors.append((name, "file name contains a path separator"))
                 continue
@@ -319,6 +328,7 @@ def organize(
 def revert(
     albums_dir: os.PathLike[str] | str,
     dry_run: bool = False,
+    progress: ProgressFn | None = None,
 ) -> RevertResult:
     """Undo the recorded organize actions, newest first.
 
@@ -336,8 +346,11 @@ def revert(
     operations = _load_state(root)
     result = RevertResult()
     remaining: list[dict[str, str]] = []
+    total = len(operations)
 
-    for op in reversed(operations):
+    for position, op in enumerate(reversed(operations), start=1):
+        if progress is not None:
+            progress(position, total, Path(op["dest"]).name)
         mode = op.get("mode")
         src = Path(op["source"])
         dest = Path(op["dest"])

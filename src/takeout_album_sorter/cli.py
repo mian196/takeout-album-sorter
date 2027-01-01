@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
+from typing import TextIO
 
 from .organizer import MODES, organize, revert
 from .parser import parse_report_file, save_albums
+
+DEFAULT_LIST_LIMIT = 20
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,6 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Show what would happen without changing any file",
     )
+    p_org.add_argument(
+        "--silent",
+        action="store_true",
+        help="Do not show progress lines",
+    )
 
     p_rev = sub.add_parser(
         "revert", help="Undo organize: move files back and remove links"
@@ -50,7 +59,48 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Show what would happen without changing any file",
     )
+    p_rev.add_argument(
+        "--silent",
+        action="store_true",
+        help="Do not show progress lines",
+    )
     return parser
+
+
+def _make_progress(
+    silent: bool, stream: TextIO = sys.stderr
+) -> Callable[[int, int, str], None] | None:
+    """Return a progress reporter, or None when output is silent."""
+    if silent:
+        return None
+    interactive = hasattr(stream, "isatty") and stream.isatty()
+
+    def report(done: int, total: int, label: str) -> None:
+        if interactive:
+            line = f"[{done}/{total}] {label}"
+            stream.write("\r" + line[:78].ljust(78))
+            if done == total:
+                stream.write("\n")
+            stream.flush()
+        elif done == total or done % 100 == 0:
+            stream.write(f"[{done}/{total}] {label}\n")
+            stream.flush()
+
+    return report
+
+
+def _print_items(
+    title: str,
+    items: list[str],
+    show_all: bool,
+    limit: int = DEFAULT_LIST_LIMIT,
+) -> None:
+    print(f"{title}: {len(items)}")
+    shown = items if show_all else items[:limit]
+    for item in shown:
+        print(f"  {item}")
+    if len(items) > len(shown):
+        print(f"  ... and {len(items) - len(shown)} more (use --all to show all)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,37 +116,41 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "organize":
-        result = organize(args.source, args.albums, args.mode, args.dry_run)
+        progress = _make_progress(args.silent)
+        result = organize(
+            args.source, args.albums, args.mode, args.dry_run, progress=progress
+        )
         prefix = "Would place" if args.dry_run else "Placed"
         print(f"{prefix} {result.done} files ({result.mode}).")
         print(f"Already in album folder: {result.already_present}")
         if result.missing:
-            print(f"Not found in library: {len(result.missing)}")
-            for album, name in result.missing[:20]:
-                print(f"  {album}/{name}")
-            if len(result.missing) > 20:
-                print(f"  ... and {len(result.missing) - 20} more")
+            _print_items(
+                "Not found in library",
+                [f"{album}/{name}" for album, name in result.missing],
+                False,
+            )
         if result.errors:
-            print(f"Errors: {len(result.errors)}")
-            for name, message in result.errors:
-                print(f"  {name}: {message}")
+            _print_items(
+                "Errors",
+                [f"{name}: {message}" for name, message in result.errors],
+                False,
+            )
         return 1 if result.errors else 0
 
     if args.command == "revert":
-        result = revert(args.albums, args.dry_run)
+        progress = _make_progress(args.silent)
+        result = revert(args.albums, args.dry_run, progress=progress)
         prefix = "Would" if args.dry_run else ""
         print(f"{prefix} move back {result.restored} files.".strip())
         print(f"{prefix} remove {result.removed} links.".strip())
         if result.missing:
-            print(f"Already gone: {len(result.missing)}")
-            for path in result.missing[:20]:
-                print(f"  {path}")
-            if len(result.missing) > 20:
-                print(f"  ... and {len(result.missing) - 20} more")
+            _print_items("Already gone", result.missing, args.all)
         if result.errors:
-            print(f"Errors: {len(result.errors)}")
-            for name, message in result.errors:
-                print(f"  {name}: {message}")
+            _print_items(
+                "Errors",
+                [f"{name}: {message}" for name, message in result.errors],
+                False,
+            )
         return 1 if result.errors else 0
 
     return 2
