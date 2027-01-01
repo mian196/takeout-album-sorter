@@ -52,12 +52,16 @@ class ParserTests(unittest.TestCase):
                 [Album("A/B", ["x.jpg"]), Album("A:B", ["y.jpg"])], root
             )
             self.assertEqual(len(written), 2)
-            first = json.loads((root / "A_B" / "album.json").read_text(encoding="utf-8"))
+            first = json.loads(
+                (root / "A_B" / "album.json").read_text(encoding="utf-8")
+            )
             self.assertEqual(first["album"], "A/B")
             self.assertEqual(first["folder"], "A_B")
             self.assertEqual(first["files"], ["x.jpg"])
             self.assertEqual(first["media_count"], 1)
-            second = json.loads((root / "A_B (2)" / "album.json").read_text(encoding="utf-8"))
+            second = json.loads(
+                (root / "A_B (2)" / "album.json").read_text(encoding="utf-8")
+            )
             self.assertEqual(second["album"], "A:B")
             self.assertEqual(second["folder"], "A_B (2)")
 

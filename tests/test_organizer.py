@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from takeout_album_sorter.organizer import organize
+from takeout_album_sorter.organizer import organize, revert, state_path
 
 
 def make_album(root: Path, album: str, folder: str, files: list[str]) -> None:
@@ -37,7 +37,9 @@ class OrganizerTests(unittest.TestCase):
         self.assertEqual(len(result.missing), 1)
         self.assertFalse((self.source / "Photos from 2024" / "IMG_1.HEIC").exists())
         self.assertTrue((self.albums / "Trip" / "IMG_1.HEIC").exists())
-        self.assertTrue((self.source / "Photos from 2024" / "not_in_album.jpg").exists())
+        self.assertTrue(
+            (self.source / "Photos from 2024" / "not_in_album.jpg").exists()
+        )
 
     def test_hardlink_keeps_source(self):
         result = organize(self.source, self.albums, mode="hardlink")
@@ -46,12 +48,12 @@ class OrganizerTests(unittest.TestCase):
         dest = self.albums / "Trip" / "IMG_1.HEIC"
         self.assertTrue(src.exists())
         self.assertTrue(dest.exists())
-        self.assertEqual(os.stat(src).st_ino, os.stat(dest).st_ino)
+        self.assertEqual(src.stat().st_ino, dest.stat().st_ino)
 
     def test_symlink_keeps_source(self):
         try:
             with tempfile.TemporaryDirectory() as tmp:
-                os.symlink(self.source, Path(tmp) / "probe")
+                (Path(tmp) / "probe").symlink_to(self.source)
         except (OSError, NotImplementedError):
             self.skipTest("symlinks are not permitted on this system")
         result = organize(self.source, self.albums, mode="symlink")
@@ -72,6 +74,80 @@ class OrganizerTests(unittest.TestCase):
         result = organize(self.source, self.albums, mode="move")
         self.assertEqual(result.already_present, 2)
         self.assertEqual(result.done, 0)
+
+    def test_move_keeps_content_and_times(self):
+        src = self.source / "Photos from 2024" / "IMG_1.HEIC"
+        os.utime(src, (1_000_000_000, 1_000_000_000))
+        before = src.stat()
+        organize(self.source, self.albums, mode="move")
+        dest = self.albums / "Trip" / "IMG_1.HEIC"
+        self.assertEqual(dest.read_bytes(), b"one")
+        self.assertEqual(dest.stat().st_mtime, before.st_mtime)
+        if hasattr(before, "st_birthtime"):
+            self.assertEqual(dest.stat().st_birthtime, before.st_birthtime)
+
+    def test_move_writes_state_file(self):
+        organize(self.source, self.albums, mode="move")
+        data = json.loads(state_path(self.albums).read_text(encoding="utf-8"))
+        self.assertEqual(len(data["operations"]), 2)
+        self.assertEqual(data["operations"][0]["mode"], "move")
+
+    def test_revert_move_restores_files(self):
+        organize(self.source, self.albums, mode="move")
+        result = revert(self.albums)
+        self.assertEqual(result.restored, 2)
+        self.assertEqual(result.errors, [])
+        self.assertTrue((self.source / "Photos from 2024" / "IMG_1.HEIC").exists())
+        self.assertFalse((self.albums / "Trip" / "IMG_1.HEIC").exists())
+        self.assertFalse(state_path(self.albums).exists())
+
+    def test_revert_hardlink_removes_links_and_keeps_source(self):
+        organize(self.source, self.albums, mode="hardlink")
+        result = revert(self.albums)
+        self.assertEqual(result.removed, 2)
+        self.assertFalse((self.albums / "Trip" / "IMG_1.HEIC").exists())
+        self.assertTrue((self.source / "Photos from 2024" / "IMG_1.HEIC").exists())
+
+    def test_revert_hardlink_moves_back_when_source_is_gone(self):
+        organize(self.source, self.albums, mode="hardlink")
+        src = self.source / "Photos from 2024" / "IMG_1.HEIC"
+        src.unlink()
+        result = revert(self.albums)
+        self.assertEqual(result.restored, 1)
+        self.assertEqual(result.removed, 1)
+        self.assertTrue(src.exists())
+        self.assertEqual(src.read_bytes(), b"one")
+
+    def test_revert_symlink_removes_links_and_keeps_source(self):
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / "probe").symlink_to(self.source)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not permitted on this system")
+        organize(self.source, self.albums, mode="symlink")
+        result = revert(self.albums)
+        self.assertEqual(result.removed, 2)
+        dest = self.albums / "Trip" / "IMG_1.HEIC"
+        self.assertFalse(dest.exists() or dest.is_symlink())
+        self.assertTrue((self.source / "Photos from 2024" / "IMG_1.HEIC").exists())
+
+    def test_revert_dry_run_changes_nothing(self):
+        organize(self.source, self.albums, mode="move")
+        result = revert(self.albums, dry_run=True)
+        self.assertEqual(result.restored, 2)
+        self.assertTrue((self.albums / "Trip" / "IMG_1.HEIC").exists())
+        self.assertTrue(state_path(self.albums).exists())
+
+    def test_revert_keeps_entry_when_source_path_exists(self):
+        organize(self.source, self.albums, mode="move")
+        src = self.source / "Photos from 2024" / "IMG_1.HEIC"
+        src.write_bytes(b"new")
+        result = revert(self.albums)
+        self.assertEqual(len(result.errors), 1)
+        self.assertEqual(result.restored, 1)
+        self.assertEqual(src.read_bytes(), b"new")
+        data = json.loads(state_path(self.albums).read_text(encoding="utf-8"))
+        self.assertEqual(len(data["operations"]), 1)
 
 
 if __name__ == "__main__":

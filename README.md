@@ -83,13 +83,13 @@ CHANGELOG.md      release history
 5. Organize the clean library. First look at the plan with `--dry-run`:
 
    ```bash
-   python -m takeout_album_sorter organize "D:/takeout-final/Extracted/Takeout/Google Photos" albums --mode move --dry-run
+   python -m takeout_album_sorter organize "path/to/Google Photos" albums --mode move --dry-run
    ```
 
    Then run it for real:
 
    ```bash
-   python -m takeout_album_sorter organize "D:/takeout-final/Extracted/Takeout/Google Photos" albums --mode move
+   python -m takeout_album_sorter organize "path/to/Google Photos" albums --mode move
    ```
 
    Modes:
@@ -99,6 +99,32 @@ CHANGELOG.md      release history
    | `move` (default) | Moves album media out of the library into its album folder. No duplicate data. |
    | `hardlink` | Adds a hard link in the album folder. Same disk space, library keeps the file. |
    | `symlink` | Adds a symbolic link in the album folder. On Windows, enable Developer Mode or run as admin. |
+
+## Revert
+
+`organize` records every action in `<albums>/.organizer-state.json`. To undo:
+
+```bash
+python -m takeout_album_sorter revert albums --dry-run
+python -m takeout_album_sorter revert albums
+```
+
+- `move` entries are moved back to their original library path.
+- `symlink` and `hardlink` entries are removed from the album folder. The
+  library file stays. If a library file is missing, a hard link is moved back
+  instead so no data is lost.
+- Files that were already in an album folder are not recorded and are not
+  changed by revert.
+- If the original library path already has a file, revert skips that entry and
+  reports an error. It does not overwrite.
+
+## Timestamps and EXIF
+
+Moves keep file times. On the same drive, files are renamed, so Windows keeps
+the creation time and the modification time. Across drives, files are copied
+byte for byte and the creation time and modification time are restored before
+the source is removed. File contents, including EXIF metadata, are never
+changed.
 
 ## Behavior details
 
@@ -124,4 +150,27 @@ Without installing, run the tests with:
 
 ```bash
 PYTHONPATH=src python -m unittest discover -v
+```
+
+Lint and format with [ruff](https://docs.astral.sh/ruff/):
+
+```bash
+ruff check .
+ruff format .
+```
+
+### Pre-commit hooks
+
+The repo has `.pre-commit-config.yaml`, which runs ruff check and ruff format
+before each commit. Install the hooks once:
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+Run the hooks on all files at any time:
+
+```bash
+pre-commit run --all-files
 ```
