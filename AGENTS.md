@@ -79,17 +79,21 @@ takeout-album-sorter-tui
   hooks run ruff check and ruff format.
 - Update `README.md` and `CHANGELOG.md` for every user-visible change.
   Put unreleased changes under `## [Unreleased]` in `CHANGELOG.md`.
-- Commit each logical change as its own commit. Write short, clear commit
-  messages that say why.
-- Commit as the repository user. Do not add a co-author or AI attribution to
-  commits.
+- Commit each logical fix, feature, task, or change as its own commit.
+  Always use a Conventional Commits message: `type(scope): summary`.
+  Use `feat` for a feature, `fix` for a bug fix, `docs` for
+  documentation, `test` for tests, `refactor` for code changes that do
+  not change behavior, `chore` for maintenance, `ci` for workflows,
+  `build` for packaging, `style` for formatting, `perf` for speed, and
+  `revert` for a revert. The scope is optional, for example
+  `feat(tui): add log panel` or `fix: keep creation time on cross-drive
+  move`. Write the summary in the imperative mood, in lowercase, with no
+  period. Add a body that says why when it helps.
+- Use a Conventional Commits message for every commit, including small
+  fixes and docs edits.
 - Do not push. Only push when the user asks.
-- Only commit when the user asks, or when the current request includes it.
 - Never edit, delete, or move media in the user's Takeout folders unless the
   user asks for it. Dry-run first when working with real libraries.
-- Keep the package in the `src/` layout. Do not add random top-level folders.
-- Keep the parser and organizer on the Python standard library. The TUI uses
-  Textual. Use `unittest` for tests.
 - Preserve timestamps when moving files: Windows creation time and the
   modification time must stay the same. Never change file contents (EXIF).
 - Keep code, docs, and CLI output in simple English.
@@ -110,7 +114,11 @@ takeout-album-sorter-tui
 
 ## Versioning
 
-- Current release: `0.1.0`, tag `v0.1`.
+- Current release: `0.1.1`, tag `v0.1.1`. `[Unreleased]` in
+  `CHANGELOG.md` holds the terminal UI changes.
 - Update the version in `pyproject.toml` and
   `src/takeout_album_sorter/__init__.py` together, update `CHANGELOG.md`,
   commit, and add an annotated tag when the user asks for a release.
+- Do not rewrite or rebase commits that are already tagged. Keep old
+  commit messages and tags as they are. Use Conventional Commits for new
+  commits only.
