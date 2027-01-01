@@ -27,6 +27,18 @@ Install the tool globally with pip from the project folder:
 pip install .
 ```
 
+Install directly from GitHub with pip and git:
+
+```bash
+pip install "git+https://github.com/mian196/takeout-album-sorter.git"
+```
+
+To install a released version, add the tag:
+
+```bash
+pip install "git+https://github.com/mian196/takeout-album-sorter.git@v0.1.1"
+```
+
 This installs two commands that you can run from any folder:
 
 - `takeout-album-sorter` - the command line interface. Check the version with
