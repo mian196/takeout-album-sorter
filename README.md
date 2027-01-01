@@ -1,1 +1,103 @@
 # takeout-album-sorter
+
+A Python tool that removes duplicate media from Google Takeout photo libraries.
+
+Google Takeout exports each album as a full copy of its media. This tool finds
+the album media in a clean library and moves (or links) it into album folders,
+so the library keeps only media that is not in any album.
+
+The tool has two parts:
+
+1. **Parser** - reads the album-only Takeout report (`archive_browser.html`),
+   removes the supplementary JSON metadata, and writes one
+   `albums/<album folder>/album.json` file per album.
+2. **Organizer** - reads the `album.json` files, finds the media in the cleaned
+   Takeout library, and places it into the album folders with **move**,
+   **hardlink** or **symlink**.
+
+No third-party packages are needed. Python 3.10 or newer is required.
+
+## Workflow
+
+1. Request a Google Takeout export of **photos only** (yearly archives, and
+   Trash if you want). Leave albums unchecked. Download the ZIP files, run
+   [GPTH](https://github.com/GhostDuckyy/GooglePhotosTakeoutHelper), and get a
+   clean library folder (for example `Google Photos`).
+2. Request a second Takeout export of **albums only** with a 50 GB ZIP size.
+3. Download only the report file from the album export and save it as
+   `archive_browser.html`.
+4. Parse the report:
+
+   ```bash
+   python -m takeout_album_sorter parse archive_browser.html albums
+   ```
+
+   This creates:
+
+   ```
+   albums/
+     Case Pictures/
+       album.json
+     Instagram/
+       album.json
+     ...
+   ```
+
+   Each `album.json` looks like this:
+
+   ```json
+   {
+     "album": "Case Pictures",
+     "folder": "Case Pictures",
+     "media_count": 69,
+     "files": ["IMG_1930.HEIC", "IMG_1931.HEIC"]
+   }
+   ```
+
+   All `.json` files in the report are skipped. Album names that contain
+   characters not allowed in folder names get `_` instead of the character.
+
+5. Organize the clean library. First look at the plan with `--dry-run`:
+
+   ```bash
+   python -m takeout_album_sorter organize "D:/takeout-final/Extracted/Takeout/Google Photos" albums --mode move --dry-run
+   ```
+
+   Then run it for real:
+
+   ```bash
+   python -m takeout_album_sorter organize "D:/takeout-final/Extracted/Takeout/Google Photos" albums --mode move
+   ```
+
+   Modes:
+
+   | Mode | Result |
+   | --- | --- |
+   | `move` (default) | Moves album media out of the library into its album folder. No duplicate data. |
+   | `hardlink` | Adds a hard link in the album folder. Same disk space, library keeps the file. |
+   | `symlink` | Adds a symbolic link in the album folder. On Windows, enable Developer Mode or run as admin. |
+
+## Behavior details
+
+- Media is matched by file name, ignoring case. The organizer searches the
+  whole source folder tree.
+- If a file is already in the album folder, it is skipped. Running the command
+  again is safe.
+- Files listed in the report but not yet in the library are shown as
+  "Not found". This is normal while a download is still in progress.
+- In `move` mode, a media file that belongs to two albums goes to one album
+  only. Use `hardlink` or `symlink` if you want it visible in both.
+
+## Development
+
+Run the tests:
+
+```bash
+python -m unittest discover -v
+```
+
+Install the `takeout-album-sorter` command:
+
+```bash
+pip install -e .
+```
