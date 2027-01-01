@@ -19,6 +19,12 @@ classifiers = [
     "Topic :: Utilities",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.17.8",
+    "pre-commit>=4.0",
+]
+
 [project.scripts]
 takeout-album-sorter = "takeout_album_sorter.cli:main"
 
