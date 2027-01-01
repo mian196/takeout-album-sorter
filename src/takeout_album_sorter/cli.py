@@ -52,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not show progress lines",
     )
     p_org.add_argument(
+        "--all",
+        action="store_true",
+        help="List every missing file and every error",
+    )
+    p_org.add_argument(
         "--summary",
         metavar="PATH",
         help="Write the result summary to a JSON file",
@@ -70,6 +75,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--silent",
         action="store_true",
         help="Do not show progress lines",
+    )
+    p_rev.add_argument(
+        "--all",
+        action="store_true",
+        help="List every entry instead of the first 20",
     )
     p_rev.add_argument(
         "--summary",
@@ -149,13 +159,13 @@ def main(argv: list[str] | None = None) -> int:
             _print_items(
                 "Not found in library",
                 [f"{album}/{name}" for album, name in result.missing],
-                False,
+                args.all,
             )
         if result.errors:
             _print_items(
                 "Errors",
                 [f"{name}: {message}" for name, message in result.errors],
-                False,
+                args.all,
             )
         if args.summary:
             _write_summary(
@@ -189,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             _print_items(
                 "Errors",
                 [f"{name}: {message}" for name, message in result.errors],
-                False,
+                args.all,
             )
         if args.summary:
             _write_summary(
