@@ -72,7 +72,7 @@ CHANGELOG.md      release history
 
 1. Request a Google Takeout export of **photos only** (yearly archives, and
    Trash if you want). Leave albums unchecked. Download the ZIP files, run
-   [GPTH](https://github.com/GhostDuckyy/GooglePhotosTakeoutHelper), and get a
+   [GPTH_Neo](https://github.com/Xentraxx/GooglePhotosTakeoutHelper_Neo), and get a
    clean library folder (for example `Google Photos`).
 2. Request a second Takeout export of **albums only** with a 50 GB ZIP size.
 3. Download only the report file from the album export and save it as
