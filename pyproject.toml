@@ -9,9 +9,22 @@ description = "Parse Google Takeout album reports and sort album media out of a 
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
+authors = [{ name = "mian196" }]
+keywords = ["google-takeout", "google-photos", "albums", "deduplication"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Utilities",
+]
 
 [project.scripts]
 takeout-album-sorter = "takeout_album_sorter.cli:main"
 
-[tool.setuptools]
-packages = ["takeout_album_sorter"]
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

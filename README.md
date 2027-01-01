@@ -17,6 +17,29 @@ The tool has two parts:
 
 No third-party packages are needed. Python 3.10 or newer is required.
 
+## Install
+
+```bash
+pip install -e .
+```
+
+This installs the `takeout-album-sorter` command and lets you run the package
+with `python -m takeout_album_sorter`.
+
+## Project layout
+
+```
+src/takeout_album_sorter/
+  parser.py       parse the Takeout report into album.json files
+  organizer.py    place album media with move, hardlink or symlink
+  cli.py          command line interface
+  __main__.py     entry point for python -m takeout_album_sorter
+  __init__.py     package version
+tests/            unit tests
+pyproject.toml    package metadata and build configuration
+CHANGELOG.md      release history
+```
+
 ## Workflow
 
 1. Request a Google Takeout export of **photos only** (yearly archives, and
@@ -90,14 +113,15 @@ No third-party packages are needed. Python 3.10 or newer is required.
 
 ## Development
 
-Run the tests:
-
-```bash
-python -m unittest discover -v
-```
-
-Install the `takeout-album-sorter` command:
+Install the package in editable mode, then run the tests:
 
 ```bash
 pip install -e .
+python -m unittest discover -v
+```
+
+Without installing, run the tests with:
+
+```bash
+PYTHONPATH=src python -m unittest discover -v
 ```
