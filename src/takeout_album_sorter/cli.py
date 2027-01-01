@@ -68,6 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the result summary to a JSON file",
     )
 
+    p_tui = sub.add_parser("tui", help="Open the interactive terminal user interface")
+    p_tui.set_defaults(command="tui")
+
     p_rev = sub.add_parser(
         "revert", help="Undo organize: move files back and remove links"
     )
@@ -194,6 +197,11 @@ def main(argv: list[str] | None = None) -> int:
                 },
             )
         return 1 if result.errors else 0
+
+    if args.command == "tui":
+        from .tui import run_tui
+
+        return run_tui()
 
     if args.command == "revert":
         progress = _make_progress(args.silent)

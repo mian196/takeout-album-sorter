@@ -25,6 +25,7 @@ src/takeout_album_sorter/
   parser.py       report parsing and album.json output
   organizer.py    organize, revert, state file, time-preserving moves
   cli.py          argparse command line interface
+  tui.py          Textual terminal user interface
   __main__.py     entry point for python -m takeout_album_sorter
   __init__.py     package version
 tests/            unittest tests
@@ -64,6 +65,13 @@ python -m takeout_album_sorter revert albums --dry-run
 python -m takeout_album_sorter revert albums
 ```
 
+Run the terminal UI:
+
+```bash
+takeout-album-sorter tui
+takeout-album-sorter-tui
+```
+
 ## Rules from the user
 
 - Add and update tests when logic changes. Keep all tests passing.
@@ -80,7 +88,8 @@ python -m takeout_album_sorter revert albums
 - Never edit, delete, or move media in the user's Takeout folders unless the
   user asks for it. Dry-run first when working with real libraries.
 - Keep the package in the `src/` layout. Do not add random top-level folders.
-- Use only the Python standard library in the tool. Use `unittest` for tests.
+- Keep the parser and organizer on the Python standard library. The TUI uses
+  Textual. Use `unittest` for tests.
 - Preserve timestamps when moving files: Windows creation time and the
   modification time must stay the same. Never change file contents (EXIF).
 - Keep code, docs, and CLI output in simple English.

@@ -11,7 +11,10 @@ requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "mian196" }]
 keywords = ["google-takeout", "google-photos", "albums", "deduplication"]
+dependencies = ["textual>=0.80"]
 classifiers = [
+    "Environment :: Console",
+    "Environment :: Console :: Curses",
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -27,6 +30,7 @@ dev = [
 
 [project.scripts]
 takeout-album-sorter = "takeout_album_sorter.cli:main"
+takeout-album-sorter-tui = "takeout_album_sorter.tui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -15,17 +15,31 @@ The tool has two parts:
    Takeout library, and places it into the album folders with **move**,
    **hardlink** or **symlink**.
 
-No third-party packages are needed. Python 3.10 or newer is required.
+The parser and organizer use only the Python standard library. The optional
+terminal UI uses [Textual](https://textual.textualize.io/). Python 3.10 or
+newer is required.
 
 ## Install
 
+Install the tool globally with pip from the project folder:
+
 ```bash
-pip install -e .
+pip install .
 ```
 
-This installs the `takeout-album-sorter` command and lets you run the package
-with `python -m takeout_album_sorter`. Check the version with
-`takeout-album-sorter --version`.
+This installs two commands that you can run from any folder:
+
+- `takeout-album-sorter` - the command line interface. Check the version with
+  `takeout-album-sorter --version`.
+- `takeout-album-sorter-tui` - the interactive terminal UI.
+
+For development, install in editable mode:
+
+```bash
+pip install -e ".[dev]"
+```
+
+You can also run the package with `python -m takeout_album_sorter`.
 
 ## Project layout
 
@@ -34,6 +48,7 @@ src/takeout_album_sorter/
   parser.py       parse the Takeout report into album.json files
   organizer.py    place album media with move, hardlink or symlink
   cli.py          command line interface
+  tui.py          interactive terminal user interface
   __main__.py     entry point for python -m takeout_album_sorter
   __init__.py     package version
 tests/            unit tests
@@ -109,6 +124,21 @@ CHANGELOG.md      release history
    | `move` (default) | Moves album media out of the library into its album folder. No duplicate data. |
    | `hardlink` | Adds a hard link in the album folder. Same disk space, library keeps the file. |
    | `symlink` | Adds a symbolic link in the album folder. On Windows, enable Developer Mode or run as admin. |
+
+## Terminal UI
+
+Start the interactive terminal UI from any folder:
+
+```bash
+takeout-album-sorter-tui
+# or
+takeout-album-sorter tui
+```
+
+Enter the report file, library folder and albums folder. Select the mode
+(`move`, `hardlink` or `symlink`), then press a button: Parse report,
+Organize dry-run, Organize, Revert dry-run, or Revert. Progress and results
+show in the progress bar, the status line and the log. Press `Ctrl+Q` to quit.
 
 ## Revert
 
