@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2027-01-01
 
 ### Added
 
@@ -16,7 +16,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
   placed file with its album, mode, source path and album path.
 - Moves keep the Windows creation time and the modification time, also across
   drives. File contents (EXIF data) are not changed.
-- Unit tests for revert and for timestamp preservation.
+- Progress output for `organize` and `revert`, with a `--silent` option.
+- `--summary PATH` option to write a JSON result summary.
+- `--version` option on the command line.
+- `--all` option to list every missing file, error or revert entry.
+- GitHub Actions workflow that runs ruff and the tests on push and pull
+  request.
+- Dev optional dependencies (`ruff`, `pre-commit`) in `pyproject.toml`.
+- `.gitattributes` to normalize line endings.
+- `AGENTS.md` with project instructions.
+- Unit tests for the CLI, the ambiguous-name case, and a sample report fixture.
+
+### Changed
+
+- Lint and format the code with ruff. Pre-commit hooks run ruff check and
+  ruff format.
+- Replace hardcoded paths in docs with placeholders.
 
 ## [0.1.0] - 2027-01-01
 

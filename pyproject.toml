@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "takeout-album-sorter"
-version = "0.1.0"
+version = "0.1.1"
 description = "Parse Google Takeout album reports and sort album media out of a clean photo library."
 readme = "README.md"
 requires-python = ">=3.10"

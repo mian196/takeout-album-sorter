@@ -24,7 +24,8 @@ pip install -e .
 ```
 
 This installs the `takeout-album-sorter` command and lets you run the package
-with `python -m takeout_album_sorter`.
+with `python -m takeout_album_sorter`. Check the version with
+`takeout-album-sorter --version`.
 
 ## Project layout
 
@@ -92,6 +93,15 @@ CHANGELOG.md      release history
    python -m takeout_album_sorter organize "path/to/Google Photos" albums --mode move
    ```
 
+   Useful options for `organize` and `revert`:
+
+   | Option | Result |
+   | --- | --- |
+   | `--dry-run` | Show what would happen without changing any file. |
+   | `--silent` | Do not show progress lines. |
+   | `--all` | List every missing file, error or revert entry instead of the first 20. |
+   | `--summary PATH` | Write the result summary to a JSON file. |
+
    Modes:
 
    | Mode | Result |
@@ -139,10 +149,10 @@ changed.
 
 ## Development
 
-Install the package in editable mode, then run the tests:
+Install the package in editable mode with the dev tools, then run the tests:
 
 ```bash
-pip install -e .
+pip install -e ".[dev]"
 python -m unittest discover -v
 ```
 
@@ -165,7 +175,7 @@ The repo has `.pre-commit-config.yaml`, which runs ruff check and ruff format
 before each commit. Install the hooks once:
 
 ```bash
-pip install pre-commit
+pip install -e ".[dev]"
 pre-commit install
 ```
 
