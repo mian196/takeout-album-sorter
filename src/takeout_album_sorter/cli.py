@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import TextIO
 
 from .organizer import MODES, organize, revert
@@ -49,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not show progress lines",
     )
+    p_org.add_argument(
+        "--summary",
+        metavar="PATH",
+        help="Write the result summary to a JSON file",
+    )
 
     p_rev = sub.add_parser(
         "revert", help="Undo organize: move files back and remove links"
@@ -63,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--silent",
         action="store_true",
         help="Do not show progress lines",
+    )
+    p_rev.add_argument(
+        "--summary",
+        metavar="PATH",
+        help="Write the result summary to a JSON file",
     )
     return parser
 
@@ -103,6 +115,16 @@ def _print_items(
         print(f"  ... and {len(items) - len(shown)} more (use --all to show all)")
 
 
+def _write_summary(path: str, data: dict[str, object]) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Summary written to {target}")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -135,6 +157,24 @@ def main(argv: list[str] | None = None) -> int:
                 [f"{name}: {message}" for name, message in result.errors],
                 False,
             )
+        if args.summary:
+            _write_summary(
+                args.summary,
+                {
+                    "command": "organize",
+                    "mode": result.mode,
+                    "dry_run": args.dry_run,
+                    "done": result.done,
+                    "already_present": result.already_present,
+                    "missing": [
+                        {"album": album, "file": name} for album, name in result.missing
+                    ],
+                    "errors": [
+                        {"file": name, "message": message}
+                        for name, message in result.errors
+                    ],
+                },
+            )
         return 1 if result.errors else 0
 
     if args.command == "revert":
@@ -150,6 +190,21 @@ def main(argv: list[str] | None = None) -> int:
                 "Errors",
                 [f"{name}: {message}" for name, message in result.errors],
                 False,
+            )
+        if args.summary:
+            _write_summary(
+                args.summary,
+                {
+                    "command": "revert",
+                    "dry_run": args.dry_run,
+                    "restored": result.restored,
+                    "removed": result.removed,
+                    "missing": result.missing,
+                    "errors": [
+                        {"file": name, "message": message}
+                        for name, message in result.errors
+                    ],
+                },
             )
         return 1 if result.errors else 0
 
