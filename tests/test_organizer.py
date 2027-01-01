@@ -75,6 +75,18 @@ class OrganizerTests(unittest.TestCase):
         self.assertEqual(result.already_present, 2)
         self.assertEqual(result.done, 0)
 
+    def test_ambiguous_name_picks_first_sorted_match(self):
+        (self.source / "A").mkdir()
+        (self.source / "B").mkdir()
+        (self.source / "A" / "DUP.jpg").write_bytes(b"first")
+        (self.source / "B" / "DUP.jpg").write_bytes(b"second")
+        make_album(self.albums, "Dup", "Dup", ["DUP.jpg"])
+        result = organize(self.source, self.albums, mode="move")
+        self.assertEqual(result.done, 3)
+        self.assertEqual((self.albums / "Dup" / "DUP.jpg").read_bytes(), b"first")
+        self.assertFalse((self.source / "A" / "DUP.jpg").exists())
+        self.assertEqual((self.source / "B" / "DUP.jpg").read_bytes(), b"second")
+
     def test_move_keeps_content_and_times(self):
         src = self.source / "Photos from 2024" / "IMG_1.HEIC"
         os.utime(src, (1_000_000_000, 1_000_000_000))

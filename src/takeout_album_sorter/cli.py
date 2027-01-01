@@ -96,11 +96,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _make_progress(
-    silent: bool, stream: TextIO = sys.stderr
+    silent: bool, stream: TextIO | None = None
 ) -> Callable[[int, int, str], None] | None:
     """Return a progress reporter, or None when output is silent."""
     if silent:
         return None
+    if stream is None:
+        stream = sys.stderr
     interactive = hasattr(stream, "isatty") and stream.isatty()
 
     def report(done: int, total: int, label: str) -> None:

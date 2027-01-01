@@ -10,25 +10,8 @@ from takeout_album_sorter.parser import (
     save_albums,
 )
 
-SAMPLE = """<!DOCTYPE html><html><head><style>
-.extracted-list .extracted-file-name { padding-left: 40px; }
-</style></head><body>
-<div class="extracted-list">
-<div class="table-row"><button class="extracted-folder">
-<svg><path d="M0 0h24v24H0z"></path></svg>
-<div class="extracted-folder-name">Trip &amp; Fun</div></button>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> IMG_1.HEIC</div></div></div>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> IMG_1.HEIC.supplemental-metadata.json</div></div></div>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> IMG_1.HEIC</div></div></div>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> movie.MOV</div></div></div>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> metadata.json</div></div></div>
-</div>
-<div class="table-row"><button class="extracted-folder">
-<div class="extracted-folder-name">Only JSON</div></button>
-<div class="extracted-child extracted-file-name"><div class="file-leaf"><div class="extracted-file-name"> metadata.json</div></div></div>
-</div>
-</div></body></html>
-"""
+FIXTURE = Path(__file__).parent / "fixtures" / "archive_browser.html"
+SAMPLE = FIXTURE.read_text(encoding="utf-8")
 
 
 class ParserTests(unittest.TestCase):
@@ -39,6 +22,13 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(albums[0].files, ["IMG_1.HEIC", "movie.MOV"])
         self.assertEqual(albums[1].name, "Only JSON")
         self.assertEqual(albums[1].files, [])
+
+    def test_parses_sample_fixture_file(self):
+        from takeout_album_sorter.parser import parse_report_file
+
+        albums = parse_report_file(FIXTURE)
+        self.assertEqual([a.name for a in albums], ["Trip & Fun", "Only JSON"])
+        self.assertEqual(albums[0].files, ["IMG_1.HEIC", "movie.MOV"])
 
     def test_safe_folder_name(self):
         self.assertEqual(safe_folder_name("A/B:C?D"), "A_B_C_D")
